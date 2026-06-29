@@ -1,7 +1,8 @@
 import logging
 import os
-import json
+import threading
 from dotenv import load_dotenv
+from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     ApplicationBuilder, CommandHandler, MessageHandler,
@@ -14,6 +15,17 @@ load_dotenv()
 
 logging.basicConfig(level=logging.INFO)
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
+
+# Flask app for Render port binding
+flask_app = Flask(__name__)
+
+@flask_app.route('/')
+def home():
+    return "Renaiss Collector AI Bot is running!"
+
+def run_flask():
+    port = int(os.environ.get("PORT", 8080))
+    flask_app.run(host="0.0.0.0", port=port)
 
 # Simple in-memory watchlist per user
 watchlists = {}
@@ -345,6 +357,7 @@ def main():
     app.add_handler(CommandHandler("watchlist", watchlist))
     app.add_handler(CallbackQueryHandler(button_handler))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    threading.Thread(target=run_flask, daemon=True).start()
     print("Bot is running...")
     app.run_polling()
 
